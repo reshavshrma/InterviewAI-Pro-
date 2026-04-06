@@ -326,6 +326,18 @@ Avoid ambiguity.
 exports.createSpace = async (req, res) => {
   console.log('Creating space...');
   console.log('Request body:', req.body);
+  if (req.file) {
+    console.log('File upload info:', {
+      originalname: req.file.originalname,
+      filename: req.file.filename,
+      path: req.file.path,
+      destination: req.file.destination,
+      mimetype: req.file.mimetype,
+      size: req.file.size
+    });
+  } else {
+    console.log('No file uploaded!');
+  }
 
   try {
     const { companyName, jobPosition, interviewRounds, jobDescription } = req.body;
@@ -336,6 +348,18 @@ exports.createSpace = async (req, res) => {
 
     const resumePath = req.file ? req.file.path : '';
     const fileName = req.file ? req.file.filename : '';
+
+    // Extra check: does the file exist right after upload?
+    const fs = require('fs');
+    if (resumePath) {
+      fs.access(resumePath, fs.constants.F_OK, (err) => {
+        if (err) {
+          console.error('File does NOT exist immediately after upload:', resumePath);
+        } else {
+          console.log('File exists after upload:', resumePath);
+        }
+      });
+    }
 
     if (!companyName || !jobPosition || rounds.length === 0 || !resumePath) {
       return res.status(400).send('Company name, job position, interview rounds, and resume are required.');

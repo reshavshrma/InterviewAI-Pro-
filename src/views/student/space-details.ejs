@@ -362,9 +362,14 @@ body.overflow-hidden {
       </div>
       
       <!-- Floating resume card -->
-      <div class="glass-card rounded-xl p-5 shadow-lg md:absolute md:top-24 md:right-8 md:w-72 mt-4 md:mt-0 hovering-card border border-white/10">
+      <div class="glass-card rounded-xl p-5 shadow-lg md:absolute md:top-24 md:right-8 md:w-80 mt-4 md:mt-0 hovering-card border border-white/10">
         <div class="flex items-center justify-between mb-3">
-          <h3 class="font-semibold">Resume</h3>
+          <div class="flex items-center gap-2">
+            <div class="w-8 h-8 premium-gradient rounded-full flex items-center justify-center">
+              <i class="fas fa-magic text-white"></i>
+            </div>
+            <span class="font-semibold text-white/80">AI Summary</span>
+          </div>
           <% if (space.resumePath) { %>
             <a href="/space/resume/download/<%= space._id %>" class="text-xs bg-white/10 hover:bg-white/20 px-3 py-1 rounded-full text-white/70 hover:text-white transition-colors">
               <i class="fas fa-download mr-1"></i>
@@ -372,14 +377,17 @@ body.overflow-hidden {
             </a>
           <% } %>
         </div>
-        
         <% if (space.purifiedSummary && space.purifiedSummary.length > 0) { %>
-          <div class="text-sm text-white/70 max-h-40 overflow-y-auto pr-2 resume-summary-preview">
-            <!-- We'll just show a preview here -->
-            <%- space.purifiedSummary.substring(0, 150) + "..." %>
+          <div class="relative bg-gradient-to-br from-purple-900/30 to-blue-900/20 rounded-lg p-3 mb-2 max-h-40 overflow-y-auto pr-8">
+            <span class="block text-sm text-white/90 resume-summary-preview">
+              <%- space.purifiedSummary.substring(0, 150) + "..." %>
+            </span>
+            <button id="copySummaryBtn" class="absolute top-2 right-2 text-xs text-white/60 hover:text-white bg-white/10 hover:bg-white/20 rounded px-2 py-1" title="Copy summary">
+              <i class="fas fa-copy"></i>
+            </button>
           </div>
-          <button id="viewFullSummaryBtn" class="mt-3 w-full text-center text-sm text-white/70 hover:text-white border border-white/10 rounded-lg py-2 hover:bg-white/5 transition-colors">
-            View Full Summary
+          <button id="viewFullSummaryBtn" class="mt-2 w-full text-center text-sm text-white/80 hover:text-white border border-white/10 rounded-lg py-2 hover:bg-white/5 transition-colors">
+            <i class="fas fa-eye mr-1"></i> View Full Summary
           </button>
         <% } else { %>
           <div class="flex flex-col items-center justify-center py-4">
@@ -683,7 +691,43 @@ body.overflow-hidden {
       <!-- Modal content -->
       <div class="prose prose-invert max-w-none mb-6 max-h-[60vh] overflow-y-auto pr-2">
         <% if (space.purifiedSummary && space.purifiedSummary.length > 0) { %>
-          <%- space.purifiedSummary %>
+          <div class="mb-6 flex items-center gap-3">
+            <i class="fas fa-magic text-purple-400 text-xl"></i>
+            <span class="font-bold text-2xl text-white">Resume Summary</span>
+          </div>
+          <div class="bg-white/10 rounded-2xl shadow-lg p-8 mb-6" style="line-height: 2; letter-spacing: 0.01em; max-height: 40vh; overflow-y: auto;">
+            <% let summarySections = (space.purifiedSummary || '').split(/(?=<b>|<strong>|<h[1-6]>)/g); %>
+            <% summarySections.forEach(function(section) { %>
+              <% let icon = '', color = ''; %>
+              <% if (/Technical Skills|Skills/i.test(section)) { icon = 'fa-tools'; color = 'text-blue-400'; } %>
+              <% if (/Experience/i.test(section)) { icon = 'fa-briefcase'; color = 'text-green-400'; } %>
+              <% if (/Education/i.test(section)) { icon = 'fa-graduation-cap'; color = 'text-yellow-400'; } %>
+              <% if (/Strengths/i.test(section)) { icon = 'fa-bolt'; color = 'text-pink-400'; } %>
+              <div class="mb-6">
+                <% if (icon) { %>
+                  <div class="flex items-center gap-2 mb-2">
+                    <i class="fas <%= icon %> <%= color %> text-lg"></i>
+                    <span class="font-semibold <%= color %>">
+                      <%= section.match(/<b>(.*?)<\/b>|<strong>(.*?)<\/strong>|<h[1-6]>(.*?)<\/h[1-6]>/i)?.[1] || '' %>
+                    </span>
+                  </div>
+                <% } %>
+                <div class="pl-2">
+                  <%- section %>
+                </div>
+              </div>
+            <% }); %>
+          </div>
+          <div class="flex gap-3 mb-2">
+            <button id="copyFullSummaryBtn" class="text-xs text-white/80 hover:text-white bg-white/20 hover:bg-white/30 rounded-lg px-4 py-2 flex items-center gap-2 shadow-sm" title="Copy summary">
+              <i class="fas fa-copy"></i> Copy
+            </button>
+            <% if (space.resumePath) { %>
+              <a href="/space/resume/download/<%= space._id %>" class="text-xs text-white/80 hover:text-white bg-white/20 hover:bg-white/30 rounded-lg px-4 py-2 flex items-center gap-2 shadow-sm" title="Download resume">
+                <i class="fas fa-download"></i> Download Resume
+              </a>
+            <% } %>
+          </div>
         <% } else { %>
           <div class="flex flex-col items-center justify-center py-8">
             <i class="fas fa-file-alt text-white/30 text-4xl mb-3"></i>
@@ -696,6 +740,22 @@ body.overflow-hidden {
           </div>
         <% } %>
       </div>
+        <script>
+          // Copy summary preview
+          $(document).on('click', '#copySummaryBtn', function() {
+            const text = $('.resume-summary-preview').text();
+            navigator.clipboard.writeText(text);
+            $(this).text('Copied!');
+            setTimeout(() => { $(this).html('<i class="fas fa-copy"></i>'); }, 1200);
+          });
+          // Copy full summary
+          $(document).on('click', '#copyFullSummaryBtn', function() {
+            const text = $(this).closest('.modal-content').find('.bg-gradient-to-br').text();
+            navigator.clipboard.writeText(text);
+            $(this).text('Copied!');
+            setTimeout(() => { $(this).html('<i class="fas fa-copy"></i> Copy'); }, 1200);
+          });
+        </script>
       
       <!-- Modal footer -->
       <div class="flex justify-end pt-4 border-t border-white/10">
