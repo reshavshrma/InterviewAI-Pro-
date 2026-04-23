@@ -9,14 +9,11 @@ passport.use(new GoogleStrategy({
 },
 async (accessToken, refreshToken, profile, done) => {
   try {
-    // Find or create user
+    // Only allow login for existing users
     let user = await Student.findOne({ email: profile.emails[0].value });
     if (!user) {
-      user = await Student.create({
-        name: profile.displayName,
-        email: profile.emails[0].value,
-        password: Math.random().toString(36).slice(-8) // random password, not used
-      });
+      // If user does not exist, do not create a new one. Fail login.
+      return done(null, false, { message: 'No account exists for this Google email. Please sign up first.' });
     }
     return done(null, user);
   } catch (err) {
